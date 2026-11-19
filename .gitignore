@@ -1,0 +1,27 @@
+# Environment and virtual environment
+.env
+.venv/
+venv/
+env/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# SQLite temporary WAL and shared memory files
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Logs
+*.log
+data/*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Archives
+*.zip

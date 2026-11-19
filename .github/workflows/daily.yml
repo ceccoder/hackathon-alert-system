@@ -1,0 +1,89 @@
+name: Daily Hackathon Discovery & Alert Scan
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    # Runs daily at 03:30 UTC (09:00 IST)
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run in Dry-Run mode (no actual Telegram alerts sent)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+      digest_mode:
+        description: 'Send daily summary digest instead of individual alerts'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+permissions:
+  contents: write
+
+jobs:
+  scan-and-alert:
+    name: Scan Platforms & Deliver Alerts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run automated test suite
+        run: |
+          pytest -v
+
+      - name: Execute Hackathon Alert System
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ENABLE_NOTIFICATIONS: ${{ inputs.dry_run == 'true' && 'false' || vars.TELEGRAM_ENABLE_NOTIFICATIONS || 'true' }}
+          TELEGRAM_DIGEST_MODE: ${{ inputs.digest_mode == 'true' && 'true' || vars.TELEGRAM_DIGEST_MODE || 'false' }}
+        run: |
+          python main.py
+
+      - name: Verify SQLite database integrity
+        run: |
+          python -c "from src.database.db import Database; db = Database(); print('SQLite integrity check passed.')"
+
+      - name: Persist SQLite Database & JSON State
+        # Commit updated SQLite database and JSON export back to repo.
+        # GitHub Actions runners are ephemeral, so committing state ensures
+        # seamless ₹0/month persistence across runs without external cloud DBs.
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/hackathons.db data/hackathons.json
+          git diff --cached --quiet || git commit -m "Automated update: hackathon database state [skip ci]"
+          git push
+
+      - name: Backup data as workflow artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hackathon-database-backup
+          path: data/
+          retention-days: 30

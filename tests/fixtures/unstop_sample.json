@@ -1,0 +1,41 @@
+{
+  "data": {
+    "data": [
+      {
+        "id": 101,
+        "title": "National GenAI Hackathon 2026",
+        "seo_url": "hackathons/national-genai-hackathon-2026-unstop",
+        "organisation": {
+          "name": "Tech Corp & Unstop"
+        },
+        "seo_description": "Build next-generation generative AI products.",
+        "start_date": "2026-11-20T00:00:00Z",
+        "end_date": "2026-11-22T00:00:00Z",
+        "regnRequirements": {
+          "end_regn_dt": "2026-11-18T23:59:59Z"
+        },
+        "region": "Online",
+        "prizes": "₹1,50,000",
+        "eligibility": "College Students"
+      },
+      {
+        "id": 102,
+        "title": "Delhi Tech Summit Hackathon",
+        "seo_url": "hackathons/delhi-tech-summit-hackathon",
+        "organisation": {
+          "name": "Delhi Technical University"
+        },
+        "seo_description": "In-person coding competition across 4 tracks.",
+        "start_date": "2026-12-01T09:00:00Z",
+        "end_date": "2026-12-02T17:00:00Z",
+        "regnRequirements": {
+          "end_regn_dt": "2026-11-25T23:59:59Z"
+        },
+        "region": "New Delhi",
+        "prizes": "₹75,000",
+        "eligibility": "Engineering Undergraduates"
+      }
+    ]
+  }
+}
+

@@ -1,0 +1,46 @@
+[
+  {
+    "name": "Devfolio",
+    "url": "https://devfolio.co/hackathons",
+    "category": "platform",
+    "description": "Leading community hackathon platform in India & global"
+  },
+  {
+    "name": "Unstop",
+    "url": "https://unstop.com/hackathons",
+    "category": "platform",
+    "description": "Major student competition and hackathon portal"
+  },
+  {
+    "name": "MLH",
+    "url": "https://mlh.io/seasons/2026/events",
+    "category": "platform",
+    "description": "Major League Hacking global student league"
+  },
+  {
+    "name": "Smart India Hackathon",
+    "url": "https://www.sih.gov.in/",
+    "category": "government",
+    "description": "Govt of India's flagship nationwide innovation hackathon"
+  },
+  {
+    "name": "Hack2skill",
+    "url": "https://hack2skill.com/",
+    "category": "platform",
+    "description": "Tech innovation challenges and university hackathons"
+  },
+  {
+    "name": "IIT Bombay Techfest",
+    "url": "https://techfest.org/",
+    "category": "college",
+    "organizer": "IIT Bombay",
+    "description": "Asia's largest science and technology festival competitions"
+  },
+  {
+    "name": "BITS Pilani APOGEE",
+    "url": "https://bits-apogee.org/",
+    "category": "college",
+    "organizer": "BITS Pilani",
+    "description": "Annual technical fest coding and hackathon events"
+  }
+]
