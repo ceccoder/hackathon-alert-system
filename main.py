@@ -189,9 +189,12 @@ def main() -> None:
     telegram = TelegramService(db=db, dry_run=dry_run)
     from src.utils.date_parser import is_future_date
 
+    # Fetch all unnotified hackathons from database (includes newly discovered + pending items)
+    unnotified_items = db.get_unnotified_hackathons()
+
     # Filter out expired deadlines from active notifications (still recorded in DB)
     active_alerts = [
-        h for h in new_items
+        h for h in unnotified_items
         if not h.registration_deadline or is_future_date(h.registration_deadline)
     ]
     # Prioritize upcoming deadlines

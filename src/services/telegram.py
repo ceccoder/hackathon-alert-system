@@ -113,6 +113,8 @@ class TelegramService:
             return len(items_to_send)
 
         if use_digest:
+            digest_limit = max_alerts if max_alerts is not None else max(limit, 15)
+            items_to_send = new_hackathons[:digest_limit] if digest_limit > 0 else new_hackathons
             logger.info(f"Dispatching daily digest with {len(items_to_send)} hackathons...")
             success = self.send_digest(items_to_send)
             return len(items_to_send) if success else 0
