@@ -20,6 +20,14 @@ on:
       digest_mode:
         description: 'Send daily summary digest instead of individual alerts'
         required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+      test_send:
+        description: 'Post top 5 hackathons to verify channel (useful when testing new channels)'
+        required: false
         default: 'false'
         type: choice
         options:
@@ -66,7 +74,11 @@ jobs:
           TELEGRAM_DIGEST_MODE: ${{ inputs.digest_mode == 'false' && 'false' || vars.TELEGRAM_DIGEST_MODE || 'true' }}
           MAX_ALERTS_PER_RUN: ${{ vars.MAX_ALERTS_PER_RUN || '10' }}
         run: |
-          python main.py
+          if [ "${{ inputs.test_send }}" = "true" ]; then
+            python main.py --resend-latest 5
+          else
+            python main.py
+          fi
 
       - name: Verify SQLite database integrity
         run: |

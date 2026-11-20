@@ -51,6 +51,12 @@ def parse_arguments() -> argparse.Namespace:
         help="Maximum number of alerts to dispatch in a single run (default: 10).",
     )
     parser.add_argument(
+        "--resend-latest",
+        type=int,
+        default=0,
+        help="Force send the top N upcoming hackathons to verify Telegram connection.",
+    )
+    parser.add_argument(
         "--platform",
         type=str,
         default=None,
@@ -131,6 +137,21 @@ def main() -> None:
     if args.export_json:
         export_path = db.export_to_json(JSON_EXPORT_PATH)
         print(f"✔ Exported database to {export_path}")
+        return
+
+    if args.resend_latest > 0:
+        telegram = TelegramService(db=db, dry_run=args.dry_run)
+        all_h = db.get_all_hackathons()
+        from src.utils.date_parser import is_future_date
+        active = [h for h in all_h if not h.registration_deadline or is_future_date(h.registration_deadline)]
+        active.sort(key=lambda h: h.registration_deadline or "9999-99-99")
+        sample = active[:args.resend_latest]
+        if sample:
+            logger.info(f"Posting top {len(sample)} active hackathons to Telegram...")
+            telegram.dispatch_alerts(sample, digest_mode=True)
+            print(f"✔ Successfully sent top {len(sample)} hackathons to Telegram.")
+        else:
+            print("No active hackathons found in database.")
         return
 
     # Determine execution mode
