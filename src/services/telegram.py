@@ -134,51 +134,55 @@ class TelegramService:
         return sent_count
 
     def format_hackathon_alert(self, h: Hackathon) -> str:
-        """Format a single hackathon alert with clean HTML formatting."""
+        """Format a single hackathon alert with clean, professional HTML formatting."""
         safe_name = html.escape(h.name)
+        mode_badge = "🌐 Online" if h.mode == "Online" else ("📍 Offline" if h.mode == "Offline" else f"🔄 {h.mode}")
         lines = [
-            "🚀 <b>NEW HACKATHON FOUND!</b>",
+            "🚀 <b>NEW HACKATHON ANNOUNCED!</b>",
             "",
-            f"<b>Name:</b> {safe_name}",
+            f"📌 <b>{safe_name}</b>",
         ]
 
         if h.organizer:
-            lines.append(f"<b>Organizer:</b> {html.escape(h.organizer)}")
-        if h.mode and h.mode != "Unknown":
-            lines.append(f"<b>Mode:</b> {html.escape(h.mode)}")
-        if h.location and h.location != "Unknown":
-            lines.append(f"<b>Location:</b> {html.escape(h.location)}")
+            lines.append(f"🏛 <b>Organizer:</b> {html.escape(h.organizer)}")
+        lines.append(f"🏷 <b>Platform:</b> {html.escape(h.source_platform)}")
+        lines.append(f"🌐 <b>Mode:</b> {mode_badge}")
+        if h.location and h.location.lower() != "online" and h.mode != "Online":
+            lines.append(f"📍 <b>Location:</b> {html.escape(h.location)}")
         if h.registration_deadline:
-            lines.append(f"<b>Registration Deadline:</b> {html.escape(h.registration_deadline)}")
+            lines.append(f"⏰ <b>Registration Deadline:</b> {html.escape(h.registration_deadline)}")
         if h.prize_pool:
-            lines.append(f"<b>Prize Pool:</b> {html.escape(h.prize_pool)}")
+            lines.append(f"💰 <b>Prize Pool:</b> {html.escape(h.prize_pool)}")
         if h.eligibility:
-            lines.append(f"<b>Eligibility:</b> {html.escape(h.eligibility)}")
+            lines.append(f"🎯 <b>Eligibility:</b> {html.escape(h.eligibility)}")
+        if h.team_size:
+            lines.append(f"👥 <b>Team Size:</b> {html.escape(h.team_size)}")
 
         lines.append("")
-        lines.append(f"<b>Source:</b> {html.escape(h.source_platform)}")
-        lines.append("")
-        lines.append(f'🔗 <b>Register:</b> <a href="{html.escape(h.registration_url)}">Click here to view / register</a>')
+        lines.append(f'👉 <a href="{html.escape(h.registration_url)}"><b>Click here to View & Register</b></a>')
 
         return "\n".join(lines)
 
     def format_digest_chunks(self, hackathons: List[Hackathon]) -> List[str]:
-        """Format a batch of hackathons into digest chunks respecting the 4096 character limit."""
+        """Format a batch of hackathons into clean, human-readable digest chunks."""
         chunks: List[str] = []
-        header = f"📢 <b>HACKATHON ALERT DIGEST ({len(hackathons)} New Opportunities)</b>\n\n"
+        header = f"📢 <b>HACKATHON ALERT DIGEST ({len(hackathons)} Active Opportunities)</b>\n\n"
         current_chunk = header
 
         for i, h in enumerate(hackathons, 1):
             safe_name = html.escape(h.name)
+            mode_badge = "🌐 Online" if h.mode == "Online" else ("📍 Offline" if h.mode == "Offline" else f"{h.mode}")
             item_text = (
-                f"<b>{i}. {safe_name}</b>\n"
-                f"• <b>Platform:</b> {html.escape(h.source_platform)} | <b>Mode:</b> {html.escape(h.mode)}\n"
+                f"📌 <b>{i}. {safe_name}</b>\n"
+                f"🏛 <b>Platform:</b> {html.escape(h.source_platform)} | <b>Mode:</b> {mode_badge}\n"
             )
+            if h.location and h.location.lower() != "online" and h.mode != "Online":
+                item_text += f"📍 <b>Location:</b> {html.escape(h.location)}\n"
             if h.registration_deadline:
-                item_text += f"• <b>Deadline:</b> {html.escape(h.registration_deadline)}\n"
+                item_text += f"⏰ <b>Deadline:</b> {html.escape(h.registration_deadline)}\n"
             if h.prize_pool:
-                item_text += f"• <b>Prize:</b> {html.escape(h.prize_pool)}\n"
-            item_text += f'• <b>Apply:</b> <a href="{html.escape(h.registration_url)}">Register</a>\n\n'
+                item_text += f"💰 <b>Prize:</b> {html.escape(h.prize_pool)}\n"
+            item_text += f'👉 <b>Register:</b> <a href="{html.escape(h.registration_url)}">Click here to Apply</a>\n\n'
 
             if len(current_chunk) + len(item_text) > (MAX_MESSAGE_LENGTH - 100):
                 chunks.append(current_chunk)

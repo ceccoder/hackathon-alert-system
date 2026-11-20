@@ -163,7 +163,7 @@ class UnstopScraper(BaseScraper):
 
         # Prizes
         prizes = item.get("prizes") or item.get("prizes_total") or item.get("reward")
-        prize_pool = normalize_prize(str(prizes)) if prizes else None
+        prize_pool = normalize_prize(prizes) if prizes else None
 
         desc = clean_text(item.get("seo_description") or item.get("short_desc"), max_len=500)
         eligibility = clean_text(item.get("eligibility") or item.get("eligible_to"))

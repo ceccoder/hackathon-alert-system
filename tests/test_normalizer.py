@@ -53,6 +53,21 @@ def test_normalize_prize():
     assert normalize_prize("$10,000 USD") == "$10,000 USD"
     assert normalize_prize(None) is None
 
+    # Structured Unstop prize dictionary / list
+    unstop_raw = [{'id': 3889188, 'rank': 'Prize pool', 'cash': 40000, 'currency': 'fa-rupee', 'certificate': 0}]
+    assert normalize_prize(unstop_raw) == "₹40,000"
+
+    # Stringified list of dicts (like CircuitX case)
+    unstop_str = "[{'id': 3889188, 'rank': 'Prize pool', 'cash': 40000, 'currency': 'fa-rupee', 'certificate': 0}]"
+    assert normalize_prize(unstop_str) == "₹40,000"
+
+    # Multiple prizes sum up
+    multi_prizes = "[{'rank': '1st', 'cash': 30000}, {'rank': '2nd', 'cash': 20000}]"
+    assert normalize_prize(multi_prizes) == "₹50,000"
+
+    # Plain digits
+    assert normalize_prize("175000") == "₹1,75,000"
+
 
 def test_parse_date():
     # Standard ISO formats

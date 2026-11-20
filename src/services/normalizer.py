@@ -104,18 +104,105 @@ def clean_text(text: Optional[str], max_len: int = 1500) -> Optional[str]:
     return cleaned
 
 
-def normalize_prize(prize_str: Optional[str]) -> Optional[str]:
-    """Clean and normalize prize pool strings.
+def format_inr(number: int | float) -> str:
+    """Format an integer in Indian numbering system: 1,75,000 or 40,000."""
+    try:
+        val = int(number)
+    except (ValueError, TypeError):
+        return str(number)
 
-    Examples: 'INR 1,00,000' -> '₹1,00,000', '100000' -> '₹1,00,000'
+    s = str(abs(val))
+    if len(s) <= 3:
+        formatted = s
+    else:
+        last3 = s[-3:]
+        rest = s[:-3]
+        parts = []
+        while len(rest) > 2:
+            parts.insert(0, rest[-2:])
+            rest = rest[:-2]
+        if rest:
+            parts.insert(0, rest)
+        formatted = ",".join(parts) + "," + last3
+
+    return f"-{formatted}" if val < 0 else formatted
+
+
+def _extract_from_structured_prizes(data: Any) -> Optional[str]:
+    """Extract clean human-readable prize text from Unstop/platform prize lists or dicts."""
+    items = data if isinstance(data, list) else [data]
+    total_cash = 0
+    has_certificates = False
+
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        cash = item.get("cash") or item.get("amount") or item.get("prize")
+        if cash:
+            try:
+                total_cash += int(float(cash))
+            except (ValueError, TypeError):
+                pass
+        if item.get("certificate"):
+            has_certificates = True
+
+    if total_cash > 0:
+        return f"₹{format_inr(total_cash)}"
+    if has_certificates:
+        return "Certificates & Swags"
+    return None
+
+
+def normalize_prize(prize_input: Any) -> Optional[str]:
+    """Clean and normalize prize pool into a human-readable string.
+
+    Handles:
+    - Lists of dicts: [{'cash': 40000, 'rank': 'Prize pool'}] -> '₹40,000'
+    - Stringified JSON/dicts: "[{'id': 3889188, 'cash': 40000}]" -> '₹40,000'
+    - Raw numeric amounts: 40000 or '40000' -> '₹40,000'
+    - Text: 'INR 1,00,000' -> '₹1,00,000', '$10,000' -> '$10,000'
     """
-    if not prize_str:
+    if not prize_input:
         return None
-    text = clean_text(prize_str, max_len=100)
-    if not text:
+
+    # Handle Python list / dict directly
+    if isinstance(prize_input, (list, dict)):
+        return _extract_from_structured_prizes(prize_input)
+
+    text = str(prize_input).strip()
+    if not text or text.lower() in ("null", "none", "[]", "{}"):
         return None
+
+    # Check if text is stringified Python list or JSON (like Unstop API response)
+    if text.startswith(("[", "{")) and any(k in text for k in ("'cash'", '"cash"', "'rank'", '"rank"')):
+        import ast
+        try:
+            parsed = ast.literal_eval(text)
+            res = _extract_from_structured_prizes(parsed)
+            if res:
+                return res
+        except Exception:
+            pass
+
+    # If pure digits: '40000'
+    if text.isdigit():
+        return f"₹{format_inr(int(text))}"
+
+    cleaned = clean_text(text, max_len=120)
+    if not cleaned:
+        return None
+
+    # If still contains raw dict/list artifacts, regex extract cash
+    if cleaned.startswith(("[", "{")) and ("'id'" in cleaned or '"id"' in cleaned):
+        cash_matches = re.findall(r"['\"]cash['\"]\s*:\s*(\d+)", cleaned)
+        if cash_matches:
+            total_cash = sum(int(c) for c in cash_matches)
+            if total_cash > 0:
+                return f"₹{format_inr(total_cash)}"
+        return "Prize Pool Available"
+
     # Normalize INR mentions (e.g. INR, Rs., Rs, Rupees)
-    text = re.sub(r"\b(?:INR|Rupees)\b|Rs\.?", "₹", text, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\b(?:INR|Rupees)\b|Rs\.?", "₹", cleaned, flags=re.IGNORECASE)
     # Clean whitespace around currency symbol
-    text = re.sub(r"₹\s+", "₹", text)
-    return text.strip()
+    cleaned = re.sub(r"₹\s+", "₹", cleaned)
+    return cleaned.strip()

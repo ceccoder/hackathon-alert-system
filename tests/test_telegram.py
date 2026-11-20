@@ -25,15 +25,14 @@ def test_format_hackathon_alert(sample_hackathon):
     service = TelegramService(bot_token="test_token", chat_id="test_chat")
     text = service.format_hackathon_alert(sample_hackathon)
 
-    assert "🚀 <b>NEW HACKATHON FOUND!</b>" in text
-    assert "<b>Name:</b> AI Innovation Challenge 2026" in text
+    assert "🚀 <b>NEW HACKATHON ANNOUNCED!</b>" in text
+    assert "📌 <b>AI Innovation Challenge 2026</b>" in text
     assert "<b>Organizer:</b> ABC University" in text
-    assert "<b>Mode:</b> Online" in text
-    assert "<b>Location:</b> India" in text
+    assert "<b>Mode:</b> 🌐 Online" in text
     assert "<b>Registration Deadline:</b> 2026-11-25" in text
     assert "<b>Prize Pool:</b> ₹1,00,000" in text
-    assert "<b>Source:</b> Unstop" in text
-    assert '🔗 <b>Register:</b> <a href="https://unstop.com/hackathons/ai-innovation">' in text
+    assert "<b>Platform:</b> Unstop" in text
+    assert '👉 <a href="https://unstop.com/hackathons/ai-innovation"><b>Click here to View & Register</b></a>' in text
 
 
 def test_format_does_not_fabricate_missing_fields():
@@ -46,7 +45,7 @@ def test_format_does_not_fabricate_missing_fields():
     service = TelegramService()
     text = service.format_hackathon_alert(minimal)
 
-    assert "<b>Name:</b> Minimal Hack" in text
+    assert "📌 <b>Minimal Hack</b>" in text
     assert "Organizer:" not in text
     assert "Prize Pool:" not in text
     assert "Registration Deadline:" not in text
