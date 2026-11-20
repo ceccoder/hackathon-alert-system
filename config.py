@@ -24,7 +24,10 @@ JSON_EXPORT_PATH = DATA_DIR / "hackathons.json"
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 TELEGRAM_ENABLE_NOTIFICATIONS = os.getenv("TELEGRAM_ENABLE_NOTIFICATIONS", "false").lower() in ("true", "1", "yes")
-TELEGRAM_DIGEST_MODE = os.getenv("TELEGRAM_DIGEST_MODE", "false").lower() in ("true", "1", "yes")
+# Default to Digest Mode (true) to prevent bulk message spam; set to false for individual alerts
+TELEGRAM_DIGEST_MODE = os.getenv("TELEGRAM_DIGEST_MODE", "true").lower() in ("true", "1", "yes")
+# Maximum alerts dispatched in a single scan (prevents phone notification flood)
+MAX_ALERTS_PER_RUN = int(os.getenv("MAX_ALERTS_PER_RUN", "10"))
 
 # HTTP & Scraping Settings
 DEFAULT_TIMEOUT = int(os.getenv("SCRAPE_TIMEOUT", "25"))

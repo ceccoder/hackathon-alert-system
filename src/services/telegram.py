@@ -14,6 +14,7 @@ from config import (
     TELEGRAM_CHAT_ID,
     TELEGRAM_ENABLE_NOTIFICATIONS,
     TELEGRAM_DIGEST_MODE,
+    MAX_ALERTS_PER_RUN,
 )
 from src.database.models import Hackathon
 from src.database.db import Database
@@ -76,9 +77,15 @@ class TelegramService:
 
         return all_success
 
-    def dispatch_alerts(self, new_hackathons: List[Hackathon], digest_mode: Optional[bool] = None) -> int:
+    def dispatch_alerts(
+        self,
+        new_hackathons: List[Hackathon],
+        digest_mode: Optional[bool] = None,
+        max_alerts: Optional[int] = None,
+    ) -> int:
         """Dispatch notifications for all new hackathons according to configuration.
 
+        Applies max_alerts capping to prevent notification flood.
         Returns the count of successfully notified hackathons.
         """
         if not new_hackathons:
@@ -86,25 +93,34 @@ class TelegramService:
             return 0
 
         use_digest = TELEGRAM_DIGEST_MODE if digest_mode is None else digest_mode
+        limit = max_alerts if max_alerts is not None else MAX_ALERTS_PER_RUN
+
+        if limit > 0 and len(new_hackathons) > limit:
+            logger.info(
+                f"Capping alerts to top {limit} (from {len(new_hackathons)} new items) to prevent spam."
+            )
+            items_to_send = new_hackathons[:limit]
+        else:
+            items_to_send = new_hackathons
 
         if self.dry_run or not self.is_configured:
             mode_desc = "DRY RUN" if self.dry_run else "MOCK (Telegram not configured)"
-            logger.info(f"[{mode_desc}] Preparing {len(new_hackathons)} alerts...")
-            for h in new_hackathons:
+            logger.info(f"[{mode_desc}] Preparing {len(items_to_send)} alerts (digest={use_digest})...")
+            for h in items_to_send:
                 print("\n" + "=" * 50)
                 print(self.format_plain_preview(h))
                 print("=" * 50)
-            return len(new_hackathons)
+            return len(items_to_send)
 
         if use_digest:
-            logger.info(f"Dispatching daily digest with {len(new_hackathons)} hackathons...")
-            success = self.send_digest(new_hackathons)
-            return len(new_hackathons) if success else 0
+            logger.info(f"Dispatching daily digest with {len(items_to_send)} hackathons...")
+            success = self.send_digest(items_to_send)
+            return len(items_to_send) if success else 0
 
-        # Individual alerts
+        # Individual alerts capped to prevent flood
         sent_count = 0
-        logger.info(f"Dispatching {len(new_hackathons)} individual Telegram alerts...")
-        for h in new_hackathons:
+        logger.info(f"Dispatching {len(items_to_send)} individual Telegram alerts (max limit: {limit})...")
+        for h in items_to_send:
             success = self.send_single_alert(h)
             if success:
                 sent_count += 1
@@ -112,7 +128,7 @@ class TelegramService:
                     self.db.mark_as_notified([h.id])
             time.sleep(MESSAGE_DELAY_SECONDS)
 
-        logger.info(f"Dispatched {sent_count}/{len(new_hackathons)} alerts.")
+        logger.info(f"Dispatched {sent_count}/{len(items_to_send)} alerts.")
         return sent_count
 
     def format_hackathon_alert(self, h: Hackathon) -> str:

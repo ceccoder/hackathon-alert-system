@@ -63,7 +63,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_ENABLE_NOTIFICATIONS: ${{ inputs.dry_run == 'true' && 'false' || vars.TELEGRAM_ENABLE_NOTIFICATIONS || 'true' }}
-          TELEGRAM_DIGEST_MODE: ${{ inputs.digest_mode == 'true' && 'true' || vars.TELEGRAM_DIGEST_MODE || 'false' }}
+          TELEGRAM_DIGEST_MODE: ${{ inputs.digest_mode == 'false' && 'false' || vars.TELEGRAM_DIGEST_MODE || 'true' }}
+          MAX_ALERTS_PER_RUN: ${{ vars.MAX_ALERTS_PER_RUN || '10' }}
         run: |
           python main.py
 

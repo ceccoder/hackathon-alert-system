@@ -40,6 +40,17 @@ def parse_arguments() -> argparse.Namespace:
         help="Send a combined summary digest instead of individual alerts.",
     )
     parser.add_argument(
+        "--individual",
+        action="store_true",
+        help="Send separate individual messages for each hackathon instead of a digest.",
+    )
+    parser.add_argument(
+        "--max-alerts",
+        type=int,
+        default=None,
+        help="Maximum number of alerts to dispatch in a single run (default: 10).",
+    )
+    parser.add_argument(
         "--platform",
         type=str,
         default=None,
@@ -124,7 +135,12 @@ def main() -> None:
 
     # Determine execution mode
     dry_run = args.dry_run or not TELEGRAM_ENABLE_NOTIFICATIONS
-    digest_mode = args.digest or TELEGRAM_DIGEST_MODE
+    if args.individual:
+        digest_mode = False
+    elif args.digest:
+        digest_mode = True
+    else:
+        digest_mode = TELEGRAM_DIGEST_MODE
 
     if dry_run:
         logger.info("ℹ️ Running in DRY-RUN mode. No actual Telegram messages will be sent.")
@@ -150,18 +166,30 @@ def main() -> None:
 
     # Step 3: Notifications
     telegram = TelegramService(db=db, dry_run=dry_run)
-    alerts_to_send = list(new_items)
+    from src.utils.date_parser import is_future_date
+
+    # Filter out expired deadlines from active notifications (still recorded in DB)
+    active_alerts = [
+        h for h in new_items
+        if not h.registration_deadline or is_future_date(h.registration_deadline)
+    ]
+    # Prioritize upcoming deadlines
+    active_alerts.sort(key=lambda h: h.registration_deadline or "9999-99-99")
 
     # Optionally include meaningful updates in alerts
     if updated_items:
         logger.info(f"{len(updated_items)} existing hackathons were updated with new details.")
 
-    if alerts_to_send:
-        logger.info(f"Dispatching alerts for {len(alerts_to_send)} opportunities...")
-        sent_count = telegram.dispatch_alerts(alerts_to_send, digest_mode=digest_mode)
+    if active_alerts:
+        logger.info(
+            f"Dispatching alerts for {len(active_alerts)} upcoming opportunities (digest={digest_mode})..."
+        )
+        sent_count = telegram.dispatch_alerts(
+            active_alerts, digest_mode=digest_mode, max_alerts=args.max_alerts
+        )
         logger.info(f"Completed dispatch: {sent_count} notifications processed.")
     else:
-        logger.info("No new hackathons detected in this run. No alerts required.")
+        logger.info("No new upcoming hackathons to alert in this run.")
 
     # Step 4: Export to JSON for human readability and git persistence tracking
     db.export_to_json(JSON_EXPORT_PATH)
